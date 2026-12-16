@@ -12,13 +12,14 @@
 #           silently dropped, and excluded from the mean/median.
 #   0     = offered at no extra cost (standard on that trim).
 #
-# WHY WHEELS ARE SHAPED DIFFERENTLY FROM PAINT/INTERIOR:
+# WHY WHEELS AND DRIVE SYSTEMS ARE SHAPED DIFFERENTLY FROM PAINT/INTERIOR:
 # Paint, interior, and add-on upcharges are identical on every trim that offers
 # them, so they're priced once in the catalogs below and each trim lists which it
-# offers. Wheels are not — the 21" Liquid Tungsten is standard on Performance but
-# a $2,000 upgrade on Premium — so each trim carries its own wheel map
-# (name -> upcharge), encoding availability and price together. Every trim offers
-# exactly two.
+# offers. Wheels and drive systems are not — the 21" Liquid Tungsten is standard
+# on Performance but a $2,000 upgrade on Premium, and All-Wheel Drive adds $3,000
+# on Premium but $7,000 on Standard — so each trim carries its own wheel map and
+# drive-system map (name -> upcharge), encoding availability and price together.
+# Every trim offers exactly two wheels.
 #
 # MATCHING: keys must match the sheet's values exactly, including the curly
 # right-quote in the wheel names ('21” …', not '21" …') and "Half Moon Grey"
@@ -60,16 +61,6 @@ interiors:
   Coastal Cloud Signature: 1000   # Premium, Performance
 
 # ---------------------------------------------------------------------------
-# Drive system — only the Standard trim offers a choice. Premium and Performance
-# are All-Wheel Drive as standard with no long-range distinction, so they carry
-# no drive_systems map and add nothing here.
-# ---------------------------------------------------------------------------
-drive_systems:
-  Rear-Wheel Drive:               0
-  Rear-Wheel Drive Long Range: 3500
-  All-Wheel Drive Long Range:  7000
-
-# ---------------------------------------------------------------------------
 # Standalone add-ons — charged a la carte at the same price on every trim.
 # `autonomy` and `tow` are only charged when the order's package doesn't already
 # include them (see `packages`).
@@ -104,9 +95,14 @@ packages:
 # ---------------------------------------------------------------------------
 # Trims — base price, what the trim offers, and its wheel pricing.
 #
-# `base`              price with no options, before drive system or upcharges.
+# `base`              price with no options, in the cheapest drive system.
 # `packages`          packages orderable on this trim.
-# `drive_systems`     which drive systems this trim offers (Standard only).
+# `drive_systems`     drive system -> upcharge over `base`, for a trim that offers
+#                     a choice (Standard, Premium). A trim without one (Performance
+#                     is All-Wheel Drive only) adds nothing. Names are per trim:
+#                     Premium's battery is the Standard's long-range pack, so its
+#                     "Rear-Wheel Drive" is not the Standard's — and Premium has no
+#                     long-range variant.
 # `paints`            catalog paints offered on every configuration of the trim.
 # `paints_by_drive`   extra paints unlocked by a specific drive system.
 # `paints_by_package` extra paints unlocked by a specific package.
@@ -127,8 +123,11 @@ trims:
       '20” Black Sand All-Terrain':     1000
 
   Premium:
-    base:      53990         # All-Wheel Drive standard
+    base:      51990         # Rear-Wheel Drive
     packages:  []
+    drive_systems:
+      Rear-Wheel Drive:            0
+      All-Wheel Drive:          3000   # $54,990
     paints:    [Esker Silver, Glacier White, Midnight, Half Moon Grey,
                 Forest Green, Catalina Cove]
     interiors: [Black Crater Signature, Coastal Cloud Signature]
@@ -139,8 +138,10 @@ trims:
   Standard:
     base:      44990
     packages:  []
-    drive_systems: [Rear-Wheel Drive, Rear-Wheel Drive Long Range,
-                    All-Wheel Drive Long Range]
+    drive_systems:
+      Rear-Wheel Drive:            0
+      Rear-Wheel Drive Long Range: 3500
+      All-Wheel Drive Long Range:  7000
     paints:    [Esker Silver, Glacier White, Midnight]
     # Half Moon Grey and Forest Green aren't offered on the base Rear-Wheel
     # Drive car, only on the long-range variants.
@@ -155,20 +156,27 @@ trims:
 # ---------------------------------------------------------------------------
 # Sheet trim labels -> (trim, drive system).
 #
-# The sheet has a single Trim column and no drive-system column, so a Standard
-# order has to encode both in one label. Map each spelling the sheet uses to the
-# trim and drive system it means; unmapped labels are looked up in `trims`
+# The sheet has a single Trim column and no drive-system column, so a Standard or
+# Premium order has to encode both in one label. Map each spelling the sheet uses
+# to the trim and drive system it means; unmapped labels are looked up in `trims`
 # directly. Matched in full, never by prefix.
 #
-# TODO: no Standard orders exist yet, so these labels are the expected spellings
-# rather than confirmed ones — check against the sheet when Standard ordering
-# opens, and note that "All-Wheel Drive Long Range" may appear as either
-# "Standard AWD" or "Standard AWD LR".
+# A bare "Standard" or "Premium" (all the sheet's Trim question offers today)
+# names no drive system, so the order is left UNPRICED and flagged — pricing it
+# as the cheapest drive would quietly drag the price stats down, the same reason
+# an unreported paint leaves an order unpriced.
+#
+# TODO: no Standard or Premium orders exist yet, so these labels are the expected
+# spellings rather than confirmed ones — check against the sheet when those trims
+# open (the admins may add a drive-system question instead), and note that
+# "All-Wheel Drive Long Range" may appear as either "Standard AWD" or
+# "Standard AWD LR".
 # ---------------------------------------------------------------------------
 trim_aliases:
   Standard RWD:     { trim: Standard, drive_system: Rear-Wheel Drive }
   Standard RWD LR:  { trim: Standard, drive_system: Rear-Wheel Drive Long Range }
   Standard AWD:     { trim: Standard, drive_system: All-Wheel Drive Long Range }
   Standard AWD LR:  { trim: Standard, drive_system: All-Wheel Drive Long Range }
-  Premium AWD:      { trim: Premium }
+  Premium RWD:      { trim: Premium, drive_system: Rear-Wheel Drive }
+  Premium AWD:      { trim: Premium, drive_system: All-Wheel Drive }
   Performance AWD:  { trim: Performance }

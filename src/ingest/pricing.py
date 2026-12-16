@@ -18,9 +18,9 @@ price"), which the dashboard reports as its own bucket.
 """
 from typing import Any
 
-from config import (PRICE_DRIVE_SYSTEMS, PRICE_INTERIORS, PRICE_OPTIONS,
-                     PRICE_PACKAGES, PRICE_PAINTS, PRICE_TRIM_ALIASES,
-                     PRICE_TRIMS, OPTED_IN_TOKENS, SPARE_TOKENS)
+from config import (PRICE_INTERIORS, PRICE_OPTIONS, PRICE_PACKAGES,
+                     PRICE_PAINTS, PRICE_TRIM_ALIASES, PRICE_TRIMS,
+                     OPTED_IN_TOKENS, SPARE_TOKENS)
 
 # The breakdown columns, in the order the price builds up. Kept as one list so
 # the loader, the CSV, and the chart all agree on the set.
@@ -41,7 +41,6 @@ def _table(d):
 
 _PAINTS = _table(PRICE_PAINTS)
 _INTERIORS = _table(PRICE_INTERIORS)
-_DRIVES = _table(PRICE_DRIVE_SYSTEMS)
 _TRIMS = _table(PRICE_TRIMS)
 _ALIASES = _table(PRICE_TRIM_ALIASES)
 # Fallback wheel prices for a wheel quoted on a trim that doesn't offer it: the
@@ -157,14 +156,23 @@ def price_order(trim="", launch="", color="", interior="", wheels="",
     if parts["price_base"] is None:
         unknown = True
 
-    # Drive system: only some trims offer a choice, and the sheet encodes it in
-    # the trim label (see resolve_trim), so an unlisted drive is a config error.
+    # Drive system: priced per trim, since the same step costs differently on
+    # each. The sheet encodes it in the trim label (see resolve_trim); a trim that
+    # offers a choice but whose label names none is unreported, so the order is
+    # left unpriced rather than priced as the cheapest drive.
+    drives = _table(t.get("drive_systems"))
     if drive:
-        if drive not in (t.get("drive_systems") or []):
-            issues.append("%s not offered on %s" % (drive, name))
-        parts["price_drive"] = _DRIVES.get(_norm(drive))
-        if parts["price_drive"] is None:
+        if _norm(drive) not in drives:
             unknown = True
+            issues.append("%s not offered on %s" % (drive, name))
+        else:
+            parts["price_drive"] = drives[_norm(drive)]
+            if parts["price_drive"] is None:
+                unknown = True
+    elif drives:
+        unknown = True
+        issues.append("drive system not reported for %s — order left unpriced"
+                      % name)
 
     # Package: the "Launch Package" column is the authority for whether it
     # applies — the Autonomy+/Tow columns say "Included" OR "Yes" for the same

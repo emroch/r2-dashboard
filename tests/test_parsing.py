@@ -610,11 +610,11 @@ def test_price_wheels_are_per_trim():
     wheel = "21” Liquid Tungsten All-Season"
     perf, _ = price_order(trim="Performance", launch="Yes", color="Esker Silver",
                           interior="Black Crater Signature", wheels=wheel)
-    prem, _ = price_order(trim="Premium", color="Esker Silver",
+    prem, _ = price_order(trim="Premium AWD", color="Esker Silver",
                           interior="Black Crater Signature", wheels=wheel)
     assert perf["price_wheels"] == 0
     assert prem["price_wheels"] == 2000
-    assert prem["price"] == 53990 + 2000
+    assert prem["price"] == 54990 + 2000
 
 
 def test_price_trim_alias_adds_drive_system_and_never_prefix_matches():
@@ -633,14 +633,55 @@ def test_price_trim_alias_adds_drive_system_and_never_prefix_matches():
     assert lr["price"] == 44990 + 3500
 
 
+def test_price_drive_systems_are_per_trim():
+    # "Rear-Wheel Drive" names a different car on each trim (Premium's carries the
+    # Standard's long-range pack), and All-Wheel Drive adds $3,000 on Premium but
+    # $7,000 on Standard — so each trim prices its own drive systems.
+    from ingest.pricing import price_order
+    cfg = dict(color="Esker Silver", interior="Black Crater Signature",
+               wheels="20” Bicolor Carbon All-Season")
+    rwd, issues = price_order(trim="Premium RWD", **cfg)
+    assert (rwd["price_trim"], rwd["price_drive_system"]) == ("Premium",
+                                                              "Rear-Wheel Drive")
+    assert rwd["price"] == 51990 and issues == []
+    awd, issues = price_order(trim="Premium AWD", **cfg)
+    assert awd["price_drive"] == 3000
+    assert awd["price"] == 54990 and issues == []
+    std, _ = price_order(trim="Standard AWD", color="Esker Silver",
+                         interior="Black Crater",
+                         wheels="19” Machined Graphite All-Season")
+    assert std["price_drive"] == 7000
+    # Premium has no long-range variant.
+    from config import PRICE_TRIMS
+    assert set(PRICE_TRIMS["Premium"]["drive_systems"]) == {"Rear-Wheel Drive",
+                                                            "All-Wheel Drive"}
+
+
+def test_price_unreported_drive_system_is_unpriced():
+    # The sheet's Trim question offers only "Standard" / "Premium", which names no
+    # drive system. Pricing it as the cheapest drive would drag the stats down,
+    # so the order is unpriced and flagged. Performance has no choice to report.
+    from ingest.pricing import price_order
+    parts, issues = price_order(trim="Premium", color="Esker Silver",
+                                interior="Black Crater Signature",
+                                wheels="20” Bicolor Carbon All-Season")
+    assert parts["price"] is None and parts["price_trim"] == "Premium"
+    assert any("drive system not reported" in m for m in issues), issues
+    perf, issues = price_order(trim="Performance", launch="Yes",
+                               color="Esker Silver",
+                               interior="Black Crater Signature",
+                               wheels="21” Liquid Tungsten All-Season")
+    assert perf["price"] == 57990 and issues == []
+
+
 def test_price_flags_option_not_offered_on_trim():
     # Borealis is Performance-only. On Premium it's still priced (best effort) but
     # reported as a configuration issue rather than silently accepted.
     from ingest.pricing import price_order
-    parts, issues = price_order(trim="Premium", color="Borealis",
+    parts, issues = price_order(trim="Premium AWD", color="Borealis",
                                 interior="Black Crater Signature",
                                 wheels="20” Bicolor Carbon All-Season")
-    assert parts["price"] == 53990 + 2000
+    assert parts["price"] == 54990 + 2000
     assert any("not offered on Premium" in m for m in issues), issues
 
 
