@@ -421,8 +421,8 @@ export function draw(d3, el, given, { hidden: startHidden = new Set() } = {}) {
     hidden.has(name) ||
     Boolean(
       filters &&
-        partsOf.get(name) &&
-        filters.some((f) => hidden.has(`${f.dim}:${partsOf.get(name)[f.dim]}`)),
+      partsOf.get(name) &&
+      filters.some((f) => hidden.has(`${f.dim}:${partsOf.get(name)[f.dim]}`)),
     );
   // A point with its own category (`cat`, filtered by `point_filter`) hides by
   // it, kept in `hidden` as the category ref ("color:Midnight"); one with none
