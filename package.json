@@ -15,9 +15,9 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "linkedom": "0.18.15",
-    "prettier": "3.10.2",
-    "wrangler": "4.173.1"
+    "prettier": "3.10.3",
+    "wrangler": "4.177.0"
   }
 }
